@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arena — Motion Ads</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap');
+
+  :root {
+    --indigo: #4F46E5;
+    --cyan: #06B6D4;
+    --gold: #F59E0B;
+    --bg: #0F0F1A;
+    --crimson: #EF4444;
+    --emerald: #10B981;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #050510;
+    font-family: 'Inter', sans-serif;
+    color: white;
+    overflow-x: hidden;
+  }
+
+  /* ── MODAL OVERLAY ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(16px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .modal {
+    background: #0f0f1a;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 28px;
+    padding: 48px 44px;
+    max-width: 480px;
+    width: 100%;
+    position: relative;
+    transform: translateY(30px) scale(0.97);
+    transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
+    box-shadow: 0 40px 120px rgba(0,0,0,0.8), 0 0 80px rgba(79,70,229,0.15);
+  }
+  .modal-overlay.open .modal {
+    transform: translateY(0) scale(1);
+  }
+  .modal::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 28px;
+    background: radial-gradient(ellipse at 50% 0%, rgba(79,70,229,0.2), transparent 60%);
+    pointer-events: none;
+  }
+  .modal-close {
+    position: absolute;
+    top: 20px; right: 20px;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.5);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    line-height: 1;
+  }
+  .modal-close:hover { background: rgba(255,255,255,0.12); color: white; }
+  .modal-logo {
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 24px;
+  }
+  .modal-logo-icon {
+    width: 56px; height: 56px; border-radius: 16px;
+    background: linear-gradient(135deg, var(--indigo), var(--cyan));
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 30px rgba(79,70,229,0.4);
+  }
+  .modal h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px; font-weight: 800;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .modal-sub {
+    text-align: center;
+    color: rgba(255,255,255,0.4);
+    font-size: 14px;
+    margin-bottom: 32px;
+    line-height: 1.6;
+  }
+
+  /* Form styles */
+  .form-group { margin-bottom: 16px; }
+  .form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .form-input {
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: white;
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    transition: all 0.2s;
+    outline: none;
+  }
+  .form-input:focus {
+    border-color: rgba(79,70,229,0.6);
+    background: rgba(79,70,229,0.06);
+    box-shadow: 0 0 0 3px rgba(79,70,229,0.12);
+  }
+  .form-input::placeholder { color: rgba(255,255,255,0.2); }
+
+  .belief-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  .belief-chip {
+    padding: 10px 8px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.03);
+    text-align: center;
+    font-size: 12px;
+    color: rgba(255,255,255,0.5);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+  .belief-chip:hover { border-color: rgba(79,70,229,0.4); color: white; background: rgba(79,70,229,0.1); }
+  .belief-chip.selected { border-color: var(--indigo); background: rgba(79,70,229,0.2); color: white; }
+
+  .modal-btn {
+    width: 100%;
+    padding: 16px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--indigo), var(--cyan));
+    border: none;
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 8px 30px rgba(79,70,229,0.4);
+    letter-spacing: 0.02em;
+  }
+  .modal-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(79,70,229,0.55); }
+  .modal-btn:active { transform: translateY(0); }
+
+  .modal-divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 20px 0;
+  }
+  .modal-divider::before, .modal-divider::after {
+    content: ''; flex: 1; height: 1px;
+    background: rgba(255,255,255,0.08);
+  }
+  .modal-divider span { font-size: 12px; color: rgba(255,255,255,0.3); }
+
+  .modal-switch {
+    text-align: center;
+    font-size: 13px;
+    color: rgba(255,255,255,0.35);
+    margin-top: 16px;
+  }
+  .modal-switch a {
+    color: var(--cyan);
+    cursor: pointer;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .modal-switch a:hover { text-decoration: underline; }
+
+  /* Success state */
+  .modal-success {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 20px 0;
+  }
+  .success-icon {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--emerald), #059669);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+    margin-bottom: 20px;
+    box-shadow: 0 0 40px rgba(16,185,129,0.4);
+    animation: pop 0.5s cubic-bezier(0.16,1,0.3,1);
+  }
+  @keyframes pop { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .success-title { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+  .success-sub { color: rgba(255,255,255,0.4); font-size: 14px; line-height: 1.6; margin-bottom: 28px; }
+  .success-features {
+    display: flex; flex-direction: column; gap: 10px;
+    width: 100%; margin-bottom: 28px;
+  }
+  .success-feat {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px;
+    font-size: 13px; color: rgba(255,255,255,0.7);
+    text-align: left;
+  }
+  .success-feat-icon {
+    width: 32px; height: 32px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+
+  /* Demo Modal */
+  .demo-content { text-align: center; }
+  .demo-video-placeholder {
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: linear-gradient(135deg, #0a0a18, #0d0d22);
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.08);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .demo-play {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: rgba(79,70,229,0.2);
+    border: 2px solid rgba(79,70,229,0.4);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .demo-play:hover { background: rgba(79,70,229,0.4); transform: scale(1.08); }
+  .demo-play-icon { width: 0; height: 0; border-top: 12px solid transparent; border-bottom: 12px solid transparent; border-left: 20px solid rgba(255,255,255,0.8); margin-left: 4px; }
+  .demo-stats {
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 12px;
+  }
+  .demo-stat {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+  .demo-stat-n {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px; font-weight: 800;
+    background: linear-gradient(135deg, var(--indigo), var(--cyan));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .demo-stat-l { font-size: 11px; color: rgba(255,255,255,0.35); margin-top: 2px; }
+
+  /* NAV */
+  nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 40px;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(5,5,16,0.8);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    background: linear-gradient(135deg, var(--indigo), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  nav ul { display: flex; gap: 32px; list-style: none; }
+  nav ul li a { color: rgba(255,255,255,0.5); text-decoration: none; font-size: 14px; transition: color 0.3s; cursor: pointer; }
+  nav ul li a:hover { color: white; }
+  .nav-cta {
+    background: linear-gradient(135deg, var(--indigo), var(--cyan));
+    border: none;
+    color: white;
+    padding: 10px 24px;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  .nav-cta:hover { opacity: 0.9; transform: scale(1.03); }
+
+  .ad-section {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 100px 40px 60px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .ad-label {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.3);
+    margin-bottom: 16px;
+    text-align: center;
+  }
+
+  #ad1 { background: var(--bg); }
+  #ad1::before {
+    content: ''; position: absolute;
+    top: -200px; left: -200px; width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(79,70,229,0.3) 0%, transparent 70%);
+    animation: pulse1 4s ease-in-out infinite;
+  }
+  #ad1::after {
+    content: ''; position: absolute;
+    bottom: -200px; right: -200px; width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(6,182,212,0.2) 0%, transparent 70%);
+    animation: pulse1 4s ease-in-out infinite reverse;
+  }
+  @keyframes pulse1 { 0%,100%{transform:scale(1);opacity:0.7} 50%{transform:scale(1.2);opacity:1} }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(79,70,229,0.15); border: 1px solid rgba(79,70,229,0.3);
+    padding: 6px 16px; border-radius: 50px; font-size: 12px; color: var(--cyan);
+    margin-bottom: 32px; animation: fadeUp 0.8s ease both;
+  }
+  .hero-badge span { width:6px;height:6px;border-radius:50%;background:var(--cyan);display:inline-block;animation:blink 1.5s ease infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .hero-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(48px, 8vw, 96px);
+    font-weight: 800; text-align: center; line-height: 1.05;
+    margin-bottom: 24px; animation: fadeUp 0.8s ease 0.2s both;
+  }
+  .hero-title .line1 { display: block; color: white; }
+  .hero-title .grad {
+    display: block;
+    background: linear-gradient(135deg, var(--indigo), var(--cyan), var(--gold));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-size: 200% 200%; animation: gradShift 3s ease infinite;
+  }
+  @keyframes gradShift { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+
+  .hero-sub {
+    font-size: 18px; color: rgba(255,255,255,0.5); text-align: center;
+    max-width: 540px; line-height: 1.7; margin-bottom: 48px;
+    animation: fadeUp 0.8s ease 0.4s both;
+  }
+
+  .hero-btns {
+    display: flex; gap: 16px; animation: fadeUp 0.8s ease 0.6s both;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--indigo), var(--cyan));
+    border: none; color: white; padding: 16px 40px; border-radius: 50px;
+    font-size: 16px; font-weight: 700; cursor: pointer;
+    transition: transform 0.3s, box-shadow 0.3s;
+    box-shadow: 0 0 40px rgba(79,70,229,0.4);
+  }
+  .btn-primary:hover { transform: scale(1.05); box-shadow: 0 0 60px rgba(79,70,229,0.6); }
+  .btn-secondary {
+    background: transparent; border: 1px solid rgba(255,255,255,0.2);
+    color: white; padding: 16px 40px; border-radius: 50px;
+    font-size: 16px; font-weight: 600; cursor: pointer;
+    transition: all 0.3s; backdrop-filter: blur(10px);
+  }
+  .btn-secondary:hover { border-color: var(--indigo); background: rgba(79,70,229,0.1); }
+
+  .topic-pills {
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+    margin-top: 60px; max-width: 600px; animation: fadeUp 0.8s ease 0.8s both;
+  }
+  .pill {
+    padding: 8px 18px; border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 50px; font-size: 13px; color: rgba(255,255,255,0.4);
+    background: rgba(255,255,255,0.03); backdrop-filter: blur(10px);
+    transition: all 0.3s; cursor: pointer;
+  }
+  .pill:hover { border-color: var(--indigo); color: white; background: rgba(79,70,229,0.1); }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+
+  #ad2 { background: linear-gradient(135deg,#0a0a18,#0d0d22); flex-direction: row; gap: 80px; flex-wrap: wrap; }
+  #ad2::before { content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:800px;height:800px;background:radial-gradient(circle,rgba(79,70,229,0.15) 0%,transparent 60%); }
+
+  .ad2-text { max-width: 420px; z-index: 1; }
+  .ad2-text h2 { font-family:'Syne',sans-serif;font-size:clamp(36px,5vw,56px);font-weight:800;line-height:1.1;margin-bottom:20px; }
+  .ad2-text p { color:rgba(255,255,255,0.5);font-size:16px;line-height:1.7;margin-bottom:32px; }
+
+  .feature-list { display:flex;flex-direction:column;gap:16px; }
+  .feature-item {
+    display:flex;align-items:center;gap:14px;padding:14px 18px;
+    background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);
+    border-radius:16px;transition:all 0.3s;cursor:pointer;
+  }
+  .feature-item:hover { background:rgba(79,70,229,0.1);border-color:rgba(79,70,229,0.3);transform:translateX(8px); }
+  .feature-icon { width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0; }
+  .feature-item span { font-size:14px;color:rgba(255,255,255,0.8);font-weight:500; }
+
+  .phone-container { position:relative;z-index:1; }
+  .phone {
+    width:280px;height:560px;background:#12121f;border-radius:40px;
+    border:2px solid rgba(255,255,255,0.1);overflow:hidden;position:relative;
+    box-shadow:0 40px 100px rgba(0,0,0,0.6),0 0 60px rgba(79,70,229,0.2);
+    animation:phoneFloat 4s ease-in-out infinite;
+  }
+  @keyframes phoneFloat { 0%,100%{transform:translateY(0) rotate(-2deg)} 50%{transform:translateY(-20px) rotate(2deg)} }
+  .phone-notch { width:100px;height:28px;background:#0a0a15;border-radius:0 0 20px 20px;margin:0 auto;position:relative;z-index:2; }
+  .phone-screen { padding:8px 12px;height:calc(100% - 28px);overflow:hidden; }
+  .phone-nav { display:flex;justify-content:space-between;align-items:center;padding:6px 0;margin-bottom:8px; }
+  .phone-nav-logo { font-family:'Syne',sans-serif;font-weight:800;font-size:14px;background:linear-gradient(135deg,var(--indigo),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent; }
+  .phone-avatar { width:24px;height:24px;border-radius:50%;background:var(--indigo); }
+  .phone-tabs { display:flex;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:10px; }
+  .phone-tab { flex:1;text-align:center;font-size:10px;padding:6px 0;color:rgba(255,255,255,0.3);border-bottom:2px solid transparent; }
+  .phone-tab.active { color:white;border-bottom-color:var(--indigo); }
+  .phone-post { background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:10px;margin-bottom:8px; }
+  .post-header { display:flex;align-items:center;gap:6px;margin-bottom:6px; }
+  .post-avatar { width:20px;height:20px;border-radius:50%;flex-shrink:0; }
+  .post-name { font-size:10px;font-weight:600;color:white; }
+  .post-badge { font-size:8px;padding:1px 6px;border-radius:50px;background:rgba(79,70,229,0.3);color:var(--cyan); }
+  .post-title { font-size:11px;color:rgba(255,255,255,0.8);line-height:1.4;margin-bottom:8px; }
+  .post-actions { display:flex;gap:12px; }
+  .post-action { font-size:9px;color:rgba(255,255,255,0.3);display:flex;align-items:center;gap:3px; }
+
+  .phone2 {
+    width:240px;height:480px;background:#12121f;border-radius:36px;
+    border:2px solid rgba(255,255,255,0.08);overflow:hidden;
+    position:absolute;right:-60px;top:60px;
+    box-shadow:0 30px 80px rgba(0,0,0,0.5),0 0 40px rgba(6,182,212,0.15);
+    animation:phoneFloat2 4s ease-in-out infinite;z-index:-1;
+  }
+  @keyframes phoneFloat2 { 0%,100%{transform:translateY(10px) rotate(4deg)} 50%{transform:translateY(-10px) rotate(2deg)} }
+  .phone2-screen { padding:10px; }
+  .ai-header { display:flex;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.08); }
+  .ai-logo-sm { width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--indigo),var(--cyan));display:flex;align-items:center;justify-content:center; }
+  .ai-title-sm { font-size:11px;font-weight:700;color:white; }
+  .ai-sub-sm { font-size:8px;color:rgba(255,255,255,0.4); }
+  .chat-bubble { border-radius:12px;padding:8px 10px;margin-bottom:8px;font-size:9px;line-height:1.5;max-width:85%; }
+  .chat-user { background:var(--indigo);color:white;margin-left:auto;border-radius:12px 12px 2px 12px; }
+  .chat-ai { background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.8);border:1px solid rgba(255,255,255,0.08);border-radius:12px 12px 12px 2px; }
+
+  #ad3 { background:var(--bg);flex-direction:column; }
+  #ad3::before { content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 20% 50%,rgba(79,70,229,0.12) 0%,transparent 50%),radial-gradient(ellipse at 80% 50%,rgba(6,182,212,0.08) 0%,transparent 50%); }
+
+  .features-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;max-width:960px;width:100%;z-index:1; }
+  .feat-card { background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:24px;padding:32px;transition:all 0.4s cubic-bezier(0.175,0.885,0.32,1.275);cursor:pointer;position:relative;overflow:hidden; }
+  .feat-card::before { content:'';position:absolute;inset:0;opacity:0;transition:opacity 0.4s;border-radius:24px; }
+  .feat-card:hover { transform:translateY(-8px);border-color:rgba(79,70,229,0.4); }
+  .feat-card:hover::before { opacity:1; }
+  .feat-card.blue::before { background:linear-gradient(135deg,rgba(79,70,229,0.1),transparent); }
+  .feat-card.cyan::before { background:linear-gradient(135deg,rgba(6,182,212,0.1),transparent); }
+  .feat-card.gold::before { background:linear-gradient(135deg,rgba(245,158,11,0.1),transparent); }
+  .feat-card.red::before { background:linear-gradient(135deg,rgba(239,68,68,0.1),transparent); }
+  .feat-card.green::before { background:linear-gradient(135deg,rgba(16,185,129,0.1),transparent); }
+  .feat-card.purple::before { background:linear-gradient(135deg,rgba(139,92,246,0.1),transparent); }
+  .feat-icon { width:56px;height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:20px; }
+  .feat-icon.blue{background:rgba(79,70,229,0.2);} .feat-icon.cyan{background:rgba(6,182,212,0.2);} .feat-icon.gold{background:rgba(245,158,11,0.2);} .feat-icon.red{background:rgba(239,68,68,0.2);} .feat-icon.green{background:rgba(16,185,129,0.2);} .feat-icon.purple{background:rgba(139,92,246,0.2);}
+  .feat-title { font-family:'Syne',sans-serif;font-size:20px;font-weight:700;margin-bottom:10px; }
+  .feat-desc { font-size:14px;color:rgba(255,255,255,0.45);line-height:1.7; }
+
+  #ad4 { background:linear-gradient(135deg,#08081a,#0c0c20); }
+  .debate-showcase { max-width:680px;width:100%;z-index:1; }
+  .debate-showcase h2 { font-family:'Syne',sans-serif;font-size:clamp(32px,5vw,52px);font-weight:800;text-align:center;margin-bottom:8px; }
+  .debate-showcase p { text-align:center;color:rgba(255,255,255,0.4);font-size:16px;margin-bottom:40px; }
+  .debate-card { background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:24px;margin-bottom:16px;transition:all 0.4s;cursor:pointer;position:relative;overflow:hidden; }
+  .debate-card::after { content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(135deg,var(--indigo),var(--cyan));border-radius:3px 0 0 3px;opacity:0;transition:opacity 0.3s; }
+  .debate-card:hover { transform:translateX(8px);border-color:rgba(79,70,229,0.3);background:rgba(79,70,229,0.05); }
+  .debate-card:hover::after { opacity:1; }
+  .debate-header { display:flex;align-items:center;gap:12px;margin-bottom:12px; }
+  .debate-avatar { width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0; }
+  .debate-meta { flex:1; }
+  .debate-name { font-weight:600;font-size:14px; }
+  .debate-belief { display:inline-block;padding:2px 10px;border-radius:50px;font-size:11px;background:rgba(79,70,229,0.2);color:var(--cyan);margin-top:2px; }
+  .debate-time { font-size:12px;color:rgba(255,255,255,0.3); }
+  .debate-title { font-size:16px;font-weight:600;margin-bottom:16px;line-height:1.4; }
+  .debate-stats { display:flex;gap:20px; }
+  .debate-stat { font-size:13px;color:rgba(255,255,255,0.35);display:flex;align-items:center;gap:5px; }
+  .ai-response-box { background:rgba(79,70,229,0.08);border:1px solid rgba(79,70,229,0.2);border-radius:16px;padding:16px;margin-top:12px;font-size:13px;color:rgba(255,255,255,0.6);line-height:1.6; }
+  .ai-response-label { display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:11px;font-weight:600;color:var(--cyan); }
+  .ai-dot { width:6px;height:6px;border-radius:50%;background:var(--cyan);animation:blink 1.5s ease infinite; }
+
+  #ad5 { background:var(--bg);flex-direction:column; }
+  #ad5::before { content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:1000px;height:500px;background:radial-gradient(ellipse,rgba(79,70,229,0.15) 0%,transparent 60%); }
+  .stats-title { font-family:'Syne',sans-serif;font-size:clamp(36px,6vw,72px);font-weight:800;text-align:center;margin-bottom:16px;z-index:1; }
+  .stats-sub { color:rgba(255,255,255,0.4);text-align:center;font-size:18px;margin-bottom:64px;z-index:1; }
+  .stats-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px;max-width:900px;width:100%;z-index:1; }
+  .stat-card { background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:24px;padding:32px;text-align:center;transition:all 0.4s;cursor:pointer; }
+  .stat-card:hover { transform:scale(1.05);border-color:rgba(79,70,229,0.4);background:rgba(79,70,229,0.08); }
+  .stat-number { font-family:'Syne',sans-serif;font-size:52px;font-weight:800;background:linear-gradient(135deg,var(--indigo),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:block;margin-bottom:8px; }
+  .stat-label { color:rgba(255,255,255,0.4);font-size:14px; }
+  .cta-section { margin-top:80px;text-align:center;z-index:1; }
+  .cta-section h3 { font-family:'Syne',sans-serif;font-size:36px;font-weight:800;margin-bottom:8px; }
+  .cta-section p { color:rgba(255,255,255,0.4);margin-bottom:32px;font-size:16px; }
+
+  .floating-orb { position:absolute;border-radius:50%;filter:blur(60px);pointer-events:none;animation:orbFloat 8s ease-in-out infinite; }
+  @keyframes orbFloat { 0%,100%{transform:translate(0,0)} 25%{transform:translate(30px,-20px)} 50%{transform:translate(-20px,30px)} 75%{transform:translate(20px,20px)} }
+
+  .reveal { opacity:0;transform:translateY(40px);transition:opacity 0.8s ease,transform 0.8s ease; }
+  .reveal.visible { opacity:1;transform:translateY(0); }
+  .reveal-delay-1{transition-delay:0.1s;} .reveal-delay-2{transition-delay:0.2s;} .reveal-delay-3{transition-delay:0.3s;} .reveal-delay-4{transition-delay:0.4s;} .reveal-delay-5{transition-delay:0.5s;}
+
+  .divider { width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(79,70,229,0.4),rgba(6,182,212,0.4),transparent); }
+
+  .ticker { overflow:hidden;background:rgba(79,70,229,0.08);border-top:1px solid rgba(79,70,229,0.15);border-bottom:1px solid rgba(79,70,229,0.15);padding:14px 0;white-space:nowrap; }
+  .ticker-inner { display:inline-block;animation:ticker 30s linear infinite; }
+  .ticker-item { display:inline-block;margin:0 32px;font-size:13px;color:rgba(255,255,255,0.4); }
+  .ticker-item strong { color:var(--cyan); }
+  @keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+  footer { text-align:center;padding:60px 40px;border-top:1px solid rgba(255,255,255,0.05); }
+  footer .footer-logo { font-family:'Syne',sans-serif;font-size:36px;font-weight:800;background:linear-gradient(135deg,var(--indigo),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:12px; }
+  footer p { color:rgba(255,255,255,0.3);font-size:14px; }
+
+  @media(max-width:768px) { #ad2{flex-direction:column;gap:40px;} .phone2{display:none;} nav ul{display:none;} .ad-section{padding:80px 20px 60px;} }
+</style>
+</head>
+<body>
+
+<!-- ── JOIN MODAL ── -->
+<div class="modal-overlay" id="joinModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('joinModal')">✕</button>
+    <div class="modal-logo">
+      <div class="modal-logo-icon">
+        <svg width="28" height="28" viewBox="0 0 80 80" fill="none">
+          <path d="M40 10 L66 58 H14 Z" fill="white" opacity="0.95"/>
+          <path d="M40 24 L58 54 H22 Z" fill="#1a0a3a"/>
+          <line x1="28" y1="46" x2="52" y2="46" stroke="white" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="40" cy="36" r="4" fill="white"/>
+        </svg>
+      </div>
+    </div>
+    <h2>Join the Arena</h2>
+    <p class="modal-sub">Create your free account and start debating the world's biggest questions — respectfully.</p>
+
+    <div id="joinForm">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input class="form-input" type="text" placeholder="Your name" id="joinName"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-input" type="email" placeholder="you@example.com" id="joinEmail"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" placeholder="Create a password" id="joinPass"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Your Belief (optional)</label>
+        <div class="belief-grid">
+          <div class="belief-chip" onclick="selectBelief(this)">✝️ Christian</div>
+          <div class="belief-chip" onclick="selectBelief(this)">☪️ Muslim</div>
+          <div class="belief-chip" onclick="selectBelief(this)">🕉️ Hindu</div>
+          <div class="belief-chip" onclick="selectBelief(this)">☸️ Buddhist</div>
+          <div class="belief-chip" onclick="selectBelief(this)">✡️ Jewish</div>
+          <div class="belief-chip" onclick="selectBelief(this)">⚛️ Atheist</div>
+          <div class="belief-chip" onclick="selectBelief(this)">🤔 Agnostic</div>
+          <div class="belief-chip" onclick="selectBelief(this)">✨ Spiritual</div>
+          <div class="belief-chip" onclick="selectBelief(this)">❓ Other</div>
+        </div>
+      </div>
+      <button class="modal-btn" onclick="submitJoin()">Create Free Account →</button>
+      <p class="modal-switch">Already have an account? <a onclick="switchToLogin()">Sign in</a></p>
+    </div>
+
+    <div class="modal-success" id="joinSuccess">
+      <div class="success-icon">✓</div>
+      <div class="success-title">Welcome to Arena!</div>
+      <p class="success-sub">Your account is ready. You're now part of the world's most respectful debate community.</p>
+      <div class="success-features">
+        <div class="success-feat">
+          <div class="success-feat-icon" style="background:rgba(79,70,229,0.15);">🤖</div>
+          Arena AI is ready to assist your debates
+        </div>
+        <div class="success-feat">
+          <div class="success-feat-icon" style="background:rgba(6,182,212,0.15);">⚔️</div>
+          Join live debates happening right now
+        </div>
+        <div class="success-feat">
+          <div class="success-feat-icon" style="background:rgba(16,185,129,0.15);">🌍</div>
+          Connect with 50K+ debaters worldwide
+        </div>
+      </div>
+      <button class="modal-btn" onclick="closeModal('joinModal')">Enter the Arena →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── SIGN IN MODAL ── -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('loginModal')">✕</button>
+    <div class="modal-logo">
+      <div class="modal-logo-icon">
+        <svg width="28" height="28" viewBox="0 0 80 80" fill="none">
+          <path d="M40 10 L66 58 H14 Z" fill="white" opacity="0.95"/>
+          <path d="M40 24 L58 54 H22 Z" fill="#1a0a3a"/>
+          <line x1="28" y1="46" x2="52" y2="46" stroke="white" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="40" cy="36" r="4" fill="white"/>
+        </svg>
+      </div>
+    </div>
+    <h2>Welcome Back</h2>
+    <p class="modal-sub">Sign in to your Arena account and continue the debate.</p>
+    <div class="form-group">
+      <label class="form-label">Email Address</label>
+      <input class="form-input" type="email" placeholder="you@example.com"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" type="password" placeholder="Your password"/>
+    </div>
+    <button class="modal-btn" onclick="submitLogin()">Sign In →</button>
+    <div class="modal-divider"><span>or</span></div>
+    <p class="modal-switch">Don't have an account? <a onclick="switchToJoin()">Join free</a></p>
+  </div>
+</div>
+
+<!-- ── DEMO MODAL ── -->
+<div class="modal-overlay" id="demoModal">
+  <div class="modal" style="max-width:540px;">
+    <button class="modal-close" onclick="closeModal('demoModal')">✕</button>
+    <h2 style="text-align:center;margin-bottom:8px;">Arena in Action</h2>
+    <p class="modal-sub">See how Arena's live dual-column debate feed works in real time.</p>
+    <div class="demo-content">
+      <div class="demo-video-placeholder">
+        <div class="demo-play" onclick="this.innerHTML='▌▌';this.style.background='rgba(79,70,229,0.4)';">
+          <div class="demo-play-icon"></div>
+        </div>
+        <div style="font-size:13px;color:rgba(255,255,255,0.3);">Arena Product Demo · 2:34</div>
+        <div style="position:absolute;bottom:16px;left:16px;right:16px;height:3px;background:rgba(255,255,255,0.08);border-radius:2px;">
+          <div style="width:0%;height:100%;background:linear-gradient(90deg,var(--indigo),var(--cyan));border-radius:2px;transition:width 0.3s;" id="demoProgress"></div>
+        </div>
+      </div>
+      <div class="demo-stats">
+        <div class="demo-stat"><div class="demo-stat-n">50K+</div><div class="demo-stat-l">Active Users</div></div>
+        <div class="demo-stat"><div class="demo-stat-n">1.2M</div><div class="demo-stat-l">Debates</div></div>
+        <div class="demo-stat"><div class="demo-stat-n">42</div><div class="demo-stat-l">Countries</div></div>
+      </div>
+      <button class="modal-btn" style="margin-top:20px;" onclick="closeModal('demoModal');openModal('joinModal')">Join Arena Free →</button>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">⚔ ARENA</div>
+  <ul>
+    <li><a href="#">Features</a></li>
+    <li><a href="#">Debates</a></li>
+    <li><a href="#">Arena AI</a></li>
+    <li><a href="#" onclick="openModal('joinModal')">Premium</a></li>
+  </ul>
+  <button class="nav-cta" onclick="openModal('joinModal')">Join Arena Free</button>
+</nav>
+
+<!-- AD 1: HERO -->
+<section class="ad-section" id="ad1">
+  <div class="floating-orb" style="width:400px;height:400px;background:rgba(79,70,229,0.15);top:10%;left:60%;animation-duration:10s;"></div>
+  <div class="floating-orb" style="width:300px;height:300px;background:rgba(6,182,212,0.1);top:60%;left:10%;animation-duration:12s;animation-delay:-3s;"></div>
+  <div class="hero-badge"><span></span>Now Live — Join the Debate</div>
+  <h1 class="hero-title"><span class="line1">Where Truth</span><span class="grad">Is Forged</span></h1>
+  <p class="hero-sub">Arena is the world's first respectful debate platform for religion, philosophy, and belief. Powered by Arena AI — completely neutral.</p>
+  <div class="hero-btns">
+    <button class="btn-primary" onclick="openModal('joinModal')">Join the Arena Free</button>
+    <button class="btn-secondary" onclick="openModal('demoModal')">Watch Demo</button>
+  </div>
+  <div class="topic-pills">
+    <div class="pill" onclick="openModal('joinModal')">Does God exist?</div>
+    <div class="pill" onclick="openModal('joinModal')">Science vs Faith</div>
+    <div class="pill" onclick="openModal('joinModal')">Is atheism a belief?</div>
+    <div class="pill" onclick="openModal('joinModal')">Morality without religion</div>
+    <div class="pill" onclick="openModal('joinModal')">Which religion is oldest?</div>
+    <div class="pill" onclick="openModal('joinModal')">Free Will debate</div>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-inner">
+    <span class="ticker-item">⚔ <strong>47 comments</strong> on "Does God Exist?"</span>
+    <span class="ticker-item">🔥 <strong>Trending:</strong> #ScienceVsFaith</span>
+    <span class="ticker-item">🤖 Arena AI just summarized a 200-comment debate</span>
+    <span class="ticker-item">✨ <strong>New:</strong> Anonymous posting now available</span>
+    <span class="ticker-item">🌍 Debaters from <strong>42 countries</strong> online</span>
+    <span class="ticker-item">⚔ <strong>201 likes</strong> on "Morality without religion"</span>
+    <span class="ticker-item">🔥 <strong>Trending:</strong> #AtheismDebate</span>
+    <span class="ticker-item">🤖 Arena AI: <strong>Neutral. Always.</strong></span>
+    <span class="ticker-item">✨ <strong>New:</strong> Communities for every belief</span>
+    <span class="ticker-item">🌍 <strong>1,200 debates</strong> started this week</span>
+    <span class="ticker-item">⚔ <strong>47 comments</strong> on "Does God Exist?"</span>
+    <span class="ticker-item">🔥 <strong>Trending:</strong> #ScienceVsFaith</span>
+    <span class="ticker-item">🤖 Arena AI just summarized a 200-comment debate</span>
+    <span class="ticker-item">✨ <strong>New:</strong> Anonymous posting now available</span>
+    <span class="ticker-item">🌍 Debaters from <strong>42 countries</strong> online</span>
+    <span class="ticker-item">⚔ <strong>201 likes</strong> on "Morality without religion"</span>
+    <span class="ticker-item">🔥 <strong>Trending:</strong> #AtheismDebate</span>
+    <span class="ticker-item">🤖 Arena AI: <strong>Neutral. Always.</strong></span>
+    <span class="ticker-item">✨ <strong>New:</strong> Communities for every belief</span>
+    <span class="ticker-item">🌍 <strong>1,200 debates</strong> started this week</span>
+  </div>
+</div>
+
+<!-- AD 2: PHONE MOCKUP -->
+<section class="ad-section" id="ad2">
+  <div class="ad2-text reveal">
+    <div class="ad-label">Available on Web & Mobile</div>
+    <h2>Debate on any device, <span style="background:linear-gradient(135deg,#4F46E5,#06B6D4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">anytime</span></h2>
+    <p>Arena works beautifully on iPhone, Android, and desktop. Your debates, your profile, your AI — everywhere you go.</p>
+    <div class="feature-list">
+      <div class="feature-item" onclick="openModal('joinModal')"><div class="feature-icon" style="background:rgba(79,70,229,0.2);">🧠</div><span>Arena AI — Neutral debate assistant powered by Claude</span></div>
+      <div class="feature-item" onclick="openModal('joinModal')"><div class="feature-icon" style="background:rgba(6,182,212,0.2);">👤</div><span>Post anonymously or with your belief badge</span></div>
+      <div class="feature-item" onclick="openModal('joinModal')"><div class="feature-icon" style="background:rgba(245,158,11,0.2);">🗳️</div><span>Create polls and let the community vote</span></div>
+      <div class="feature-item" onclick="openModal('joinModal')"><div class="feature-icon" style="background:rgba(16,185,129,0.2);">🌍</div><span>Join communities for every religion and belief</span></div>
+    </div>
+  </div>
+  <div class="phone-container reveal reveal-delay-2">
+    <div class="phone">
+      <div class="phone-notch"></div>
+      <div class="phone-screen">
+        <div class="phone-nav"><div class="phone-nav-logo">ARENA</div><div class="phone-avatar"></div></div>
+        <div class="phone-tabs"><div class="phone-tab active">For You</div><div class="phone-tab">Trending</div><div class="phone-tab">Following</div></div>
+        <div class="phone-post"><div class="post-header"><div class="post-avatar" style="background:#4F46E5;"></div><div><div class="post-name">John D.</div><div class="post-badge">Christianity</div></div></div><div class="post-title">Does God exist? The cosmological argument makes a compelling case...</div><div class="post-actions"><div class="post-action">💬 47</div><div class="post-action">❤️ 123</div><div class="post-action">👁️ 1.2K</div></div></div>
+        <div class="phone-post"><div class="post-header"><div class="post-avatar" style="background:#374151;"></div><div><div class="post-name">Anonymous</div><div class="post-badge">Atheism</div></div></div><div class="post-title">Morality exists independently of religion. Here is why...</div><div class="post-actions"><div class="post-action">💬 32</div><div class="post-action">❤️ 89</div><div class="post-action">👁️ 890</div></div></div>
+        <div class="phone-post"><div class="post-header"><div class="post-avatar" style="background:#059669;"></div><div><div class="post-name">Ahmed K.</div><div class="post-badge">Islam</div></div></div><div class="post-title">Science and the Quran — they complement each other more than you think</div><div class="post-actions"><div class="post-action">💬 61</div><div class="post-action">❤️ 201</div><div class="post-action">👁️ 3.4K</div></div></div>
+      </div>
+    </div>
+    <div class="phone2">
+      <div class="phone-notch" style="width:80px;"></div>
+      <div class="phone2-screen" style="padding-top:4px;">
+        <div class="ai-header"><div class="ai-logo-sm"><svg width="14" height="14" viewBox="0 0 80 80" fill="none"><path d="M40 12 L62 58 H18 Z" fill="white" opacity="0.9"/><path d="M40 22 L56 54 H24 Z" fill="#12121f"/><line x1="28" y1="46" x2="52" y2="46" stroke="white" stroke-width="3" stroke-linecap="round"/></svg></div><div><div class="ai-title-sm">Arena AI</div><div class="ai-sub-sm">Neutral assistant</div></div></div>
+        <div class="chat-bubble chat-user">Does God exist according to philosophy?</div>
+        <div class="chat-bubble chat-ai">This is one of the most debated questions in philosophy. Theists argue through the Cosmological and Teleological arguments. Atheists counter with the Problem of Evil...</div>
+        <div class="chat-bubble chat-user">Who has the stronger argument?</div>
+        <div class="chat-bubble chat-ai" style="display:flex;align-items:center;gap:6px;"><span>Thinking</span><span style="display:flex;gap:3px;"><span style="width:4px;height:4px;background:#4F46E5;border-radius:50%;animation:blink 0.6s ease infinite;"></span><span style="width:4px;height:4px;background:#4F46E5;border-radius:50%;animation:blink 0.6s ease 0.2s infinite;"></span><span style="width:4px;height:4px;background:#4F46E5;border-radius:50%;animation:blink 0.6s ease 0.4s infinite;"></span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- AD 3: FEATURES GRID -->
+<section class="ad-section" id="ad3">
+  <div class="ad-label reveal">Everything you need</div>
+  <h2 class="stats-title reveal" style="margin-bottom:16px;">Built for <span style="background:linear-gradient(135deg,#4F46E5,#06B6D4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">serious</span> debate</h2>
+  <p class="stats-sub reveal">Arena packs every tool you need to engage, learn, and win arguments respectfully.</p>
+  <div class="features-grid">
+    <div class="feat-card blue reveal reveal-delay-1" onclick="openModal('joinModal')"><div class="feat-icon blue">🤖</div><div class="feat-title">Arena AI</div><div class="feat-desc">Ask Arena AI to summarize debates, fact-check claims, explain religious texts, and detect toxicity — all completely neutral.</div></div>
+    <div class="feat-card cyan reveal reveal-delay-2" onclick="openModal('joinModal')"><div class="feat-icon cyan">👤</div><div class="feat-title">Anonymous Mode</div><div class="feat-desc">Post your most controversial arguments without revealing your identity. Toggle anonymous at any time.</div></div>
+    <div class="feat-card gold reveal reveal-delay-3" onclick="openModal('joinModal')"><div class="feat-icon gold">🗳️</div><div class="feat-title">Live Polls</div><div class="feat-desc">Create polls with image choices and custom durations. Let the community vote on your debate questions in real time.</div></div>
+    <div class="feat-card green reveal reveal-delay-4" onclick="openModal('joinModal')"><div class="feat-icon green">🌍</div><div class="feat-title">Communities</div><div class="feat-desc">Join dedicated communities for Christianity, Islam, Hinduism, Atheism, Judaism, Buddhism and more.</div></div>
+    <div class="feat-card red reveal reveal-delay-5" onclick="openModal('joinModal')"><div class="feat-icon red">🛡️</div><div class="feat-title">Moderation</div><div class="feat-desc">AI-powered toxicity detection and human moderators keep Arena respectful — not a hate speech platform.</div></div>
+    <div class="feat-card purple reveal reveal-delay-1" onclick="openModal('joinModal')"><div class="feat-icon purple">💬</div><div class="feat-title">Direct Messages</div><div class="feat-desc">Continue debates in private. Send messages, files, GIFs, and make voice or video calls directly in Arena.</div></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- AD 4: DEBATE SHOWCASE -->
+<section class="ad-section" id="ad4">
+  <div class="floating-orb" style="width:500px;height:500px;background:rgba(79,70,229,0.1);top:20%;right:5%;"></div>
+  <div class="debate-showcase">
+    <div class="ad-label reveal">Real debates. Real impact.</div>
+    <h2 class="reveal">See Arena <span style="background:linear-gradient(135deg,#F59E0B,#EF4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">in action</span></h2>
+    <p class="reveal">Thousands of respectful debates happening right now</p>
+    <div class="debate-card reveal reveal-delay-1" onclick="openModal('joinModal')">
+      <div class="debate-header"><div class="debate-avatar" style="background:#4F46E5;">J</div><div class="debate-meta"><div class="debate-name">John D. <span style="font-size:11px;color:rgba(255,255,255,0.3);">@johnd</span></div><div class="debate-belief">Christianity</div></div><div class="debate-time">2h ago</div></div>
+      <div class="debate-title">Does God exist? The cosmological argument provides compelling evidence that the universe requires a first cause — and that cause must be God.</div>
+      <div class="debate-stats"><div class="debate-stat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>47 comments</div><div class="debate-stat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>123 likes</div><div class="debate-stat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>1.2K views</div></div>
+      <div class="ai-response-box"><div class="ai-response-label"><div class="ai-dot"></div>Arena AI — Neutral Analysis</div>The cosmological argument, attributed to Aquinas and Leibniz, posits that everything that exists has a cause. Critics like Hume argue this logic need not apply beyond the universe itself. Both perspectives have significant philosophical backing...</div>
+    </div>
+    <div class="debate-card reveal reveal-delay-2" onclick="openModal('joinModal')">
+      <div class="debate-header"><div class="debate-avatar" style="background:#374151;">?</div><div class="debate-meta"><div class="debate-name">Anonymous</div><div class="debate-belief">Atheism</div></div><div class="debate-time">4h ago</div></div>
+      <div class="debate-title">Morality can and does exist without religion. Secular ethics provides a stronger foundation for human values than any religious text.</div>
+      <div class="debate-stats"><div class="debate-stat">💬 89 comments</div><div class="debate-stat">❤️ 201 likes</div><div class="debate-stat">👁️ 3.4K views</div></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- AD 5: STATS + CTA -->
+<section class="ad-section" id="ad5">
+  <div class="ad-label reveal">Growing every day</div>
+  <h2 class="stats-title reveal">Numbers that <span style="background:linear-gradient(135deg,#4F46E5,#06B6D4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">speak</span></h2>
+  <p class="stats-sub reveal">Arena is the fastest growing debate platform on the internet</p>
+  <div class="stats-grid">
+    <div class="stat-card reveal reveal-delay-1"><span class="stat-number">50K+</span><div class="stat-label">Active Debaters</div></div>
+    <div class="stat-card reveal reveal-delay-2"><span class="stat-number">1.2M+</span><div class="stat-label">Debates Started</div></div>
+    <div class="stat-card reveal reveal-delay-3"><span class="stat-number" id="s3">42</span><div class="stat-label">Countries Represented</div></div>
+    <div class="stat-card reveal reveal-delay-4"><span class="stat-number" id="s4">9</span><div class="stat-label">Belief Communities</div></div>
+  </div>
+  <div class="cta-section reveal">
+    <h3>Ready to enter the <span style="background:linear-gradient(135deg,#4F46E5,#06B6D4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Arena?</span></h3>
+    <p>Join thousands of thinkers debating the world's biggest questions</p>
+    <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn-primary" style="font-size:18px;padding:18px 48px;" onclick="openModal('joinModal')">Join Arena Free</button>
+      <button class="btn-secondary" style="font-size:18px;padding:18px 48px;" onclick="openModal('demoModal')">Watch Demo</button>
+    </div>
+    <p style="margin-top:20px;font-size:13px;color:rgba(255,255,255,0.2);">No credit card required. Free forever.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">⚔ ARENA</div>
+  <p>Where truth is forged through respectful debate</p>
+  <p style="margin-top:8px;">© 2026 Arena. All rights reserved.</p>
+</footer>
+
+<script>
+  // ── MODAL FUNCTIONS ──
+  function openModal(id) {
+    document.getElementById(id).classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  // Close on overlay click
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', function(e) {
+      if (e.target === this) closeModal(this.id);
+    });
+  });
+  // Close on Escape
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.open').forEach(m => closeModal(m.id));
+  });
+
+  function selectBelief(el) {
+    document.querySelectorAll('.belief-chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function submitJoin() {
+    const name = document.getElementById('joinName').value.trim();
+    const email = document.getElementById('joinEmail').value.trim();
+    const pass = document.getElementById('joinPass').value.trim();
+    if (!name || !email || !pass) {
+      // Shake effect on empty fields
+      [joinName, joinEmail, joinPass].forEach(id => {
+        const el = document.getElementById(id.id || id);
+        if (!id.value.trim()) {
+          id.style.borderColor = 'rgba(239,68,68,0.6)';
+          id.style.animation = 'shake 0.4s ease';
+          setTimeout(() => { id.style.animation = ''; id.style.borderColor = ''; }, 500);
+        }
+      });
+      return;
+    }
+    document.getElementById('joinForm').style.display = 'none';
+    const success = document.getElementById('joinSuccess');
+    success.style.display = 'flex';
+  }
+
+  function submitLogin() {
+    closeModal('loginModal');
+    openModal('joinModal');
+    document.getElementById('joinForm').style.display = 'none';
+    document.getElementById('joinSuccess').style.display = 'flex';
+  }
+
+  function switchToLogin() {
+    closeModal('joinModal');
+    openModal('loginModal');
+  }
+  function switchToJoin() {
+    closeModal('loginModal');
+    openModal('joinModal');
+  }
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  reveals.forEach(r => observer.observe(r));
+
+  // Shake keyframe
+  const style = document.createElement('style');
+  style.textContent = '@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}';
+  document.head.appendChild(style);
+</script>
+</body>
+</html>
